@@ -205,7 +205,7 @@ int main(int argc,char** argv) {
     double yaw = 0.78,pitch = 0.72,distance = 17;
     RenderTexture2D target = {};
     int targetWidth = 0,targetHeight = 0;
-    std::string message = "Измените настройки и нажмите «Применить / сброс». Пробел: запуск / пауза.";
+    std::string message;
     const int grids[] = {64,96,128,192};
     // Пересоздаёт модель и графическую сетку после подтверждения настроек.
     auto apply = [&]() {
@@ -222,7 +222,7 @@ int main(int argc,char** argv) {
             scale = quantity==0 ? stats.maximum : 1e-12;
             if(quantity==1) for(double value:sim.potential) scale = std::max(scale,std::abs(value));
             running = false;
-            message = "Применено. Система замкнута: вероятность не выходит через внешние стенки.";
+            message.clear();
         } catch(const std::exception& error) { message = std::string("Ошибка: ")+error.what(); }
     };
     if(smoke && argc>2) quantity = std::atoi(argv[2])==1 ? 1 : 0;
@@ -254,59 +254,38 @@ int main(int argc,char** argv) {
         BeginDrawing();
         ClearBackground(background);
         text("QUANT / 2D",24,19,28,cyan);
-        text("Волновой пакет в прямоугольной яме с решёткой N x N гауссовых потенциалов",352,22,20);
-        text("hbar = 1, m = 1   |   Стенки: psi = 0   |   Высота поверхности — значение функции, не третья координата частицы",352,55,14,muted);
-        DrawRectangleRounded({16,81,318,791},0.03f,6,panel);
+        text("Квантовый волновой пакет",352,22,20);
+        text("hbar = 1, m = 1",352,55,14,muted);
+        DrawRectangleRounded({16,81,318,580},0.03f,6,panel);
         GuiToggleGroup({29,95,89,29},"Яма;Пакет;Расчёт",&tab);
         draft.radius = std::max(draft.radius,2.5*std::max(draft.width,draft.height)/grids[grid]);
         if(tab==0) {
-            slider("Размер ямы dX (по оси X)",149,draft.width,4,12,0.05);
-            slider("Размер ямы dY (по оси Y)",210,draft.height,4,12,0.05);
-            slider("N: потенциалов по каждой оси",271,count,1,8,1);
-            slider("Сила одного потенциала g",332,draft.strength,-3,3,0.05);
-            slider("Ширина одного купола a",393,draft.radius,2.5*std::max(draft.width,draft.height)/grids[grid],1.2,0.005);
-            text(TextFormat("Всего особенностей: %d",static_cast<int>(count)*static_cast<int>(count)),30,467,16,cyan);
-            text("Центры равномерно внутри ямы.",30,504,14,muted);
-            text("g > 0: отталкивающие купола",30,535,14,amber);
-            text("g < 0: притягивающие впадины",30,562,14,{132,166,255,255});
-            text("g — интеграл ОДНОГО гауссиана.",30,606,14,muted);
-            if(GuiButton({30,646,83,30},"g = 0")) draft.strength = 0;
-            if(GuiButton({127,646,83,30},"g = +1")) draft.strength = 1;
-            if(GuiButton({224,646,83,30},"g = -1")) draft.strength = -1;
-            text("Ширина автоматически не меньше",30,708,14,muted);
-            text("2.5 шага самой грубой оси сетки.",30,735,14,muted);
-            text("Близкие купола могут перекрываться.",30,772,14,muted);
+            slider("Размер ямы dX",149,draft.width,4,12,0.05);
+            slider("Размер ямы dY",210,draft.height,4,12,0.05);
+            slider("Решётка N x N",271,count,1,8,1);
+            slider("Сила одного купола g",332,draft.strength,-3,3,0.05);
+            slider("Ширина купола a",393,draft.radius,2.5*std::max(draft.width,draft.height)/grids[grid],1.2,0.005);
+            text(TextFormat("Потенциалов: %d",static_cast<int>(count)*static_cast<int>(count)),30,467,16,cyan);
+            if(GuiButton({30,511,83,30},"g = 0")) draft.strength = 0;
+            if(GuiButton({127,511,83,30},"g = +1")) draft.strength = 1;
+            if(GuiButton({224,511,83,30},"g = -1")) draft.strength = -1;
         } else if(tab==1) {
-            slider("Начальный центр x0 / dX",149,xFraction,-0.42,0.42,0.005);
-            slider("Начальный центр y0 / dY",210,yFraction,-0.42,0.42,0.005);
-            slider("Ширина пакета sigmaX / dX",271,sigmaXFraction,0.035,0.18,0.001);
-            slider("Ширина пакета sigmaY / dY",332,sigmaYFraction,0.035,0.18,0.001);
-            slider("Начальный импульс kx",393,draft.kx,-8,8,0.05);
-            slider("Начальный импульс ky",454,draft.ky,-8,8,0.05);
-            text("kx > 0: движение к +X",30,532,15,muted);
-            text("ky > 0: движение к +Y",30,562,15,muted);
-            text("Узкий пакет быстрее расплывается.",30,608,14,muted);
-            text("Отражения от стенок и решётки",30,648,14,muted);
-            text("создают интерференционный узор.",30,675,14,muted);
-            text("Пакет — одна квантовая частица.",30,723,14,cyan);
-            text("Поверхность показывает вероятности.",30,750,14,muted);
+            slider("Центр x0 / dX",149,xFraction,-0.42,0.42,0.005);
+            slider("Центр y0 / dY",210,yFraction,-0.42,0.42,0.005);
+            slider("Ширина sigmaX / dX",271,sigmaXFraction,0.035,0.18,0.001);
+            slider("Ширина sigmaY / dY",332,sigmaYFraction,0.035,0.18,0.001);
+            slider("Импульс kx",393,draft.kx,-8,8,0.05);
+            slider("Импульс ky",454,draft.ky,-8,8,0.05);
         } else {
-            slider("Шаг модельного времени dt",149,draft.dt,0.0001,0.004,0.0001);
-            text("Интервалы по каждой оси",30,218,15);
+            slider("Шаг времени dt",149,draft.dt,0.0001,0.004,0.0001);
+            text("Сетка: интервалов на ось",30,218,15);
             GuiComboBox({30,245,279,32},"64;96;128;192",&grid);
-            slider("Шагов на кадр (скорость)",310,speed,1,40,1);
+            slider("Шагов на кадр",310,speed,1,40,1);
             slider("Высота 3D-поверхности",371,gain,0.5,6,0.1);
-            GuiCheckBox({30,444,18,18},"Автомасштаб высоты и цвета",&autoScale);
-            GuiCheckBox({30,482,18,18},"Каркас поверх 3D-поверхности",&wire);
-            text(TextFormat("Подготовленный шаг X: %.4f",draft.width/grids[grid]),30,542,15,muted);
-            text(TextFormat("Подготовленный шаг Y: %.4f",draft.height/grids[grid]),30,572,15,muted);
-            text("При грубой сетке минимальная",30,620,14,muted);
-            text("ширина купола увеличивается.",30,647,14,muted);
-            text("Проверяйте сходимость:",30,692,15,cyan);
-            text("сгущайте сетку и уменьшайте dt.",30,724,14,muted);
-            text("Энергия имеет ошибку расщепления.",30,759,14,muted);
+            GuiCheckBox({30,444,18,18},"Автомасштаб",&autoScale);
+            GuiCheckBox({30,482,18,18},"Каркас",&wire);
         }
-        if(GuiButton({30,822,279,34},"Применить / сброс")) apply();
+        if(GuiButton({30,608,279,34},"Применить / сброс")) apply();
         if(GuiButton({352,84,120,31},running ? "Пауза" : "Запуск")) running = !running;
         if(GuiButton({483,84,124,31},"Один шаг")) {running = false; sim.step(); stats = sim.measure();}
         if(GuiButton({618,84,140,31},"Сброс камеры")) {yaw = 0.78; pitch = 0.72; distance = 17;}
@@ -340,7 +319,7 @@ int main(int argc,char** argv) {
             Vector2 labelX = GetWorldToScreenEx({static_cast<float>(sim.p.width/2)*factor+0.6f,0,-static_cast<float>(sim.p.height/2)*factor-0.25f},camera,targetWidth,targetHeight);
             Vector2 labelY = GetWorldToScreenEx({-static_cast<float>(sim.p.width/2)*factor-0.25f,0,static_cast<float>(sim.p.height/2)*factor+0.6f},camera,targetWidth,targetHeight);
             text("+X",labelX.x,labelX.y,17,cyan); text("+Y",labelY.x,labelY.y,17,cyan);
-            text("ЛКМ + движение: вращать  |  Колесо: приближать",20,20,15,muted);
+            text("ЛКМ: вращение  |  Колесо: масштаб",20,20,15,muted);
         } else {
             float availableWidth = targetWidth-130.0f,availableHeight = targetHeight-110.0f;
             float factor = std::min(availableWidth/static_cast<float>(sim.p.width),availableHeight/static_cast<float>(sim.p.height));
